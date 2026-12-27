@@ -92,9 +92,9 @@ jobs:
       # rtl9617c-pon-control 是 Rust 程序，需要 aarch64-unknown-linux-musl target，
       # 且必须用 runner 自带 cargo（OpenWrt 自举 rustc 的 sysroot 没有该 target 的 std）。
       # 此步做法参考 lu-1991/Taurus-openwrt-CI 的同名步骤。
+      - name: Install Rust toolchain with musl target
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-unknown-linux-musl
+
       - name: Prepare Rust target for RTL9617C
-        run: |
-          set -euo pipefail
-          RUSTUP_BIN=$(command -v rustup || true)
-          if [ -z "$RUSTUP_BIN" ] && [ -x "$HOME/.cargo/bin/rustup" ]; then
-            RUSTUP_BIN="$HOME/.cargo/bin/rustup"
