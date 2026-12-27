@@ -40,7 +40,7 @@ check_y CONFIG_PACKAGE_adguardhome
 check_y CONFIG_PACKAGE_luci-app-openclash
 check_y CONFIG_PACKAGE_ruby-yaml
 check_y CONFIG_PACKAGE_kmod-tun
-check_y CONFIG_PACKAGE_luci-app-zerotier
+check_y CONFIG_PACKAGE_zerotier
 
 N=$(grep -c '^CONFIG_TARGET_taurus_generic_DEVICE_.*=y' .config || true)
 if [ "$N" -ne 1 ]; then
