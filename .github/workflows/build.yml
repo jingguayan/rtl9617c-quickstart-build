@@ -178,11 +178,16 @@ jobs:
                    package/feeds/passwall/luci-app-passwall \
                    package/feeds/helloworld/luci-app-ssr-plus \
                    package/feeds/lienol/luci-app-ramfree \
-                   package/feeds/openclash/luci-app-openclash \
-                   package/feeds/luci/luci-app-adguardhome \
-                   package/feeds/packages/adguardhome; do
+                   package/feeds/openclash/luci-app-openclash; do
             [ -d "$d" ] || { echo "::error::feed 里没有 $d"; exit 1; }
             echo "OK  $d"
+          done
+          # AdGuardHome 在多个 feed 都有（lienol 在上游 luci 之前，
+          # feeds install -a 以先到者为准），按包名查任意 feed 目录
+          for pkg in luci-app-adguardhome adguardhome; do
+            ls -d package/feeds/*/"$pkg" >/dev/null 2>&1 || {
+              echo "::error::feed 里没有 $pkg"; exit 1; }
+            echo "OK  $pkg ($(ls -d package/feeds/*/$pkg | head -1))"
           done
           echo "feed 校验通过：QuickStart / 商店 / PassWall / SSR Plus+ / OpenClash / AdGuardHome 齐全"
 
