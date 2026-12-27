@@ -98,7 +98,7 @@ jobs:
           targets: aarch64-unknown-linux-musl
 
       - name: Prepare Rust target for RTL9617C
-                run: |
+        run: |
           set -euo pipefail
           RUSTUP_BIN=$(command -v rustup || true)
           if [ -z "$RUSTUP_BIN" ] && [ -x "$HOME/.cargo/bin/rustup" ]; then
