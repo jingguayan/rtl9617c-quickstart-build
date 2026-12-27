@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# defconfig 后校验：目标平台、单机型、QuickStart 确实被选中、商店确实没进来。
+# defconfig 后校验：目标平台、单机型、QuickStart/商店/PassWall/SSR Plus+ 确实被选中。
 # defconfig 对依赖不满足的包静默丢弃，不校验就会出"没首页"的固件还不报错。
 # 用法: validate-config.sh <openwrt源码目录> <profile>
 set -euo pipefail
@@ -25,6 +25,15 @@ check_y CONFIG_PACKAGE_luci-app-quickstart
 check_y CONFIG_PACKAGE_quickstart
 check_y CONFIG_PACKAGE_block-mount
 check_y CONFIG_PACKAGE_luci
+# Lienol 风格适配版新增卡关项
+check_y CONFIG_PACKAGE_luci-app-store
+check_y CONFIG_PACKAGE_luci-app-passwall
+check_y CONFIG_PACKAGE_luci-app-ssr-plus
+check_y CONFIG_PACKAGE_dnsmasq-full
+check_y CONFIG_PACKAGE_sing-box
+check_y CONFIG_PACKAGE_xray-core
+check_y CONFIG_PACKAGE_chinadns-ng
+check_y CONFIG_PACKAGE_luci-app-ramfree
 
 N=$(grep -c '^CONFIG_TARGET_taurus_generic_DEVICE_.*=y' .config || true)
 if [ "$N" -ne 1 ]; then
@@ -33,13 +42,15 @@ if [ "$N" -ne 1 ]; then
   fail=1
 fi
 
-# 本次范围不内置 iStore 商店：选中了就是范围漂移，直接停
-if grep -q '^CONFIG_PACKAGE_luci-app-store=y' .config; then
-  echo "::error::luci-app-store 被选中，与不内置商店的范围不符"
-  fail=1
-else
-  echo "OK  luci-app-store 未选中（符合范围）"
-fi
+# Docker / iStoreX 不在范围：被选中就是体积失控，直接停
+for pkg in luci-app-dockerman dockerd luci-app-istorex; do
+  if grep -q "^CONFIG_PACKAGE_${pkg}=y" .config; then
+    echo "::error::${pkg} 被选中，与不内置 Docker/iStoreX 的范围不符"
+    fail=1
+  else
+    echo "OK  ${pkg} 未选中（符合范围）"
+  fi
+done
 
 if [ "$fail" -ne 0 ]; then
   echo "::error::配置校验失败，停止编译，不出包"

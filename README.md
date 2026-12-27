@@ -1,7 +1,16 @@
-# RTL9617C 光猫自编译固件（QuickStart 内置版）
+# RTL9617C 光猫自编译固件（Lienol 风格适配版，QuickStart 内置）
 
-给两台 RTL9617C 光猫云编译 ImmortalWrt 固件，**内置 QuickStart 首页**，
-**不内置 iStore 商店、不内置 iStoreX/Docker**。
+给两台 RTL9617C 光猫云编译 ImmortalWrt 固件，**内置 QuickStart 首页 +
+iStore 商店 + Lienol 风格插件组合**（PassWall、SSR Plus+、Lienol feed
+轻量应用、DDNS、UPnP、WOL、ttyd、frpc），**不内置 iStoreX/Docker**。
+
+为什么叫“Lienol 风格”而不是 Lienol 固件：`Lienol/openwrt` 本体没有
+taurus 目标（GitHub 代码搜索 `rtl9617c`、`tianyi_tyfca1` 均为 0 结果），
+上游 OpenWrt 也尚未包含 rtl9617c 平台。把整套 taurus 内核驱动/DTS/image
+规则移植到 Lienol 25.12 是大工程且与 6.18 内核补丁冲突风险高；Lienol 的
+价值在插件组合，所以保留 crysister taurus 底子，以 feed 引入其标志性功能包。
+PassWall 与 SSR Plus+ 共用 xray/sing-box/shadowsocks-rust 核心，透明代理
+只能启用一个（默认都关）。
 
 | 机型 | profile | board_name | 硬件 |
 |---|---|---|---|
@@ -19,11 +28,23 @@
   的 `network/services/quickstart`。
 - QuickStart 前端 `luci-app-quickstart`：`linkease/nas-packages-luci`（main）
   的 `luci/luci-app-quickstart`。
-- **商店为什么不在固件里**：上游 `luci-app-quickstart` 的 `LUCI_DEPENDS`
-  是 `+quickstart +luci-app-store`，默认会把商店一起带进来。本仓库的做法是
-  不添加 `linkease/istore` feed，并在 feeds install 后把 Makefile 里那一项
-  `+luci-app-store` 摘掉，再校验 feed 列表和 `.config` 里都没有商店。
-  代价：QuickStart 首页里指向应用商店的入口点了会无处可去，首页其余功能不受影响。
+- **商店本版加回**：上游 `luci-app-quickstart` 的 `LUCI_DEPENDS` 是
+  `+quickstart +luci-app-store`，本版添加 `linkease/istore` feed 并内置
+  `luci-app-store`（另加 `xz-utils`，商店依赖 tar 的 XZ 选项），
+  QuickStart 首页商店入口恢复可用。商店本身体积小，512MB RAM 装得下；
+  iStoreX/Docker 仍不塞。
+- **Lienol 风格插件来源**（均已实测存在）：
+  - PassWall：`Openwrt-Passwall/openwrt-passwall` + `openwrt-passwall-packages`
+    （原 `xiaorouji/*` 已迁移到 Openwrt-Passwall 组织，旧地址 404），main 分支。
+  - SSR Plus+：`fw876/helloworld`（默认分支）。
+  - Lienol 应用：`Lienol/openwrt-package` main，与 Lienol 本体
+    `feeds.conf.default` 里的 lienol feed 同款；只选轻量应用
+    （control-timewol / control-webrestriction / timecontrol / ramfree /
+    fileassistant / socat / openvpn-client），跳过 syncthing、kodexplorer、
+    softethervpn 等大件。
+  - PassWall 可选核心裁剪：关 haproxy/hysteria/naiveproxy/shadow-tls
+    （与 sing-box 功能重叠或体积大），保留 xray + sing-box +
+    shadowsocks-rust + shadowsocksr-libev + smartdns + geoview。
 - workflow 结构参考 `lu-1991/Taurus-openwrt-CI`（同平台、两台机型都覆盖的
   现成云编译仓库），但只保留本范围需要的部分：没有代理插件、没有主题套件、
   没有工具链缓存。Rust target 那步是必需的（`rtl9617c-pon-control` 要
@@ -32,7 +53,7 @@
 ## 怎么运行
 
 1. 把本仓库推到 GitHub（公开或私有均可，Actions 免费额度注意私有仓库分钟数）。
-2. 打开仓库 **Actions → Build RTL9617C firmware (QuickStart built-in) → Run workflow**。
+2. 打开仓库 **Actions → Build RTL9617C firmware (Lienol-style, QuickStart built-in) → Run workflow**。
 3. `device` 选 `both`（两台都编）或单台；`upstream_ref` 默认 `master`，
    想锁版本可填上游某个提交号。
 4. 编完在该次运行的 **Artifacts** 里下载：
@@ -40,7 +61,7 @@
    - 里面有 sysupgrade 与 recovery 两个 `.itb`、`sha256sums.txt`、
      `build.config`（实际生效的完整配置）、`BUILD-INFO.txt`。
 5. 失败时下载 `build-logs-*` artifact 看日志；配置校验不过会在编译前就停，
-   不会静默出一个没 QuickStart 的包。
+   不会静默出一个没 QuickStart / 没 PassWall 的包。
 
 首次编译没有缓存，两台并行各编各的，时间以 Actions 实际为准。
 
@@ -77,8 +98,7 @@ immortalwrt-taurus-generic-tianyi_tyfca1_2p5g-initramfs-recovery.itb
 - 两台共用包：`configs/common.config`（QuickStart 依赖链在这里，删包前想清楚，
   defconfig 会静默丢弃依赖不满足的包，校验步骤会因此报错停）。
 - 机型专属：`configs/<profile>.config`。
-- 想以后把商店加回来：workflow 里加回 `src-git istore
-  https://github.com/linkease/istore.git;main` feed、去掉摘依赖的 sed、
-  common.config 加 `CONFIG_PACKAGE_luci-app-store=y` 和 `CONFIG_PACKAGE_xz-utils=y`
-  （商店依赖 tar，tar 的 XZ 选项需要 xz-utils，否则商店会被 defconfig 静默丢弃），
-  并改 `scripts/validate-config.sh` 的商店校验方向。
+- 商店已在本版加回（istore feed + `luci-app-store` + `xz-utils`）。
+  想再加包：先确认 feed 里有这个包，再往 `configs/common.config` 加
+  `CONFIG_PACKAGE_<包名>=y`，并在 `scripts/validate-config.sh` 加一行
+  `check_y` 卡关，防止 defconfig 静默丢弃后出残缺固件。
