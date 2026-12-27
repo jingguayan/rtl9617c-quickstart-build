@@ -1,16 +1,23 @@
-# RTL9617C 光猫自编译固件（Lienol 风格适配版，QuickStart 内置）
+# RTL9617C 光猫自编译固件（全功能版，QuickStart 内置）
 
 给两台 RTL9617C 光猫云编译 ImmortalWrt 固件，**内置 QuickStart 首页 +
-iStore 商店 + Lienol 风格插件组合**（PassWall、SSR Plus+、Lienol feed
-轻量应用、DDNS、UPnP、WOL、ttyd、frpc），**不内置 iStoreX/Docker**。
+iStore 商店 + PassWall + SSR Plus+ + OpenClash + AdGuardHome 广告过滤**
+（另有 Lienol feed 轻量应用、DDNS、UPnP、WOL、ttyd、frpc、ZeroTier），
+**不内置 iStoreX/Docker**。
 
 为什么叫“Lienol 风格”而不是 Lienol 固件：`Lienol/openwrt` 本体没有
 taurus 目标（GitHub 代码搜索 `rtl9617c`、`tianyi_tyfca1` 均为 0 结果），
 上游 OpenWrt 也尚未包含 rtl9617c 平台。把整套 taurus 内核驱动/DTS/image
 规则移植到 Lienol 25.12 是大工程且与 6.18 内核补丁冲突风险高；Lienol 的
 价值在插件组合，所以保留 crysister taurus 底子，以 feed 引入其标志性功能包。
-PassWall 与 SSR Plus+ 共用 xray/sing-box/shadowsocks-rust 核心，透明代理
-只能启用一个（默认都关）。
+PassWall、SSR Plus+、OpenClash 三个代理共用/重叠核心，**只能启用一个**
+（默认都关），同时开会抢 DNS 与透明代理规则。OpenClash 的 mihomo 核心
+不在固件里，首次在 LuCI 里联网下载（aarch64）。AdGuardHome 与 dnsmasq
+都想占 53 端口：启用 AdGuardHome 前，先把 dnsmasq 的 DNS 端口改到
+非 53（如 5353）或关掉 dnsmasq 的 DNS 功能，再让 AdGuardHome 接管 53，
+否则起不来或解析异常。512MB RAM 下 AdGuardHome + 任一代理同时常驻
+内存吃紧，规则别堆太多；固件体积因 AdGuardHome 大二进制明显变大，
+以编译产物和 overlay 剩余为准。
 
 | 机型 | profile | board_name | 硬件 |
 |---|---|---|---|
@@ -42,6 +49,14 @@ PassWall 与 SSR Plus+ 共用 xray/sing-box/shadowsocks-rust 核心，透明代�
     （control-timewol / control-webrestriction / timecontrol / ramfree /
     fileassistant / socat / openvpn-client），跳过 syncthing、kodexplorer、
     softethervpn 等大件。
+  - OpenClash：`vernesong/OpenClash` master feed（排在上游 feeds 前）；
+    immortalwrt/luci feed 里也有 luci-app-openclash 0.48.0，同名以先到为准。
+    依赖按官方 firewall4 清单：dnsmasq-full、bash、curl、ca-bundle、
+    ip-full、ruby、ruby-yaml、kmod-tun、kmod-inet-diag、unzip、
+    kmod-nft-tproxy、luci-compat。
+  - AdGuardHome：immortalwrt/luci 的 `luci-app-adguardhome` +
+    immortalwrt/packages 的 `adguardhome` 核心（底子 feeds 已 pin 这两源，
+    无需新增 feed；workflow 会校验两个包目录都在，缺了就停）。
   - PassWall 可选核心裁剪：关 haproxy/hysteria/naiveproxy/shadow-tls
     （与 sing-box 功能重叠或体积大），保留 xray + sing-box +
     shadowsocks-rust + shadowsocksr-libev + smartdns + geoview。
@@ -53,7 +68,7 @@ PassWall 与 SSR Plus+ 共用 xray/sing-box/shadowsocks-rust 核心，透明代�
 ## 怎么运行
 
 1. 把本仓库推到 GitHub（公开或私有均可，Actions 免费额度注意私有仓库分钟数）。
-2. 打开仓库 **Actions → Build RTL9617C firmware (Lienol-style, QuickStart built-in) → Run workflow**。
+2. 打开仓库 **Actions → Build RTL9617C firmware (full-feature, QuickStart built-in) → Run workflow**。
 3. `device` 选 `both`（两台都编）或单台；`upstream_ref` 默认 `master`，
    想锁版本可填上游某个提交号。
 4. 编完在该次运行的 **Artifacts** 里下载：

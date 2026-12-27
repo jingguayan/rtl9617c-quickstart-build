@@ -34,6 +34,13 @@ check_y CONFIG_PACKAGE_sing-box
 check_y CONFIG_PACKAGE_xray-core
 check_y CONFIG_PACKAGE_chinadns-ng
 check_y CONFIG_PACKAGE_luci-app-ramfree
+# 广告过滤 + OpenClash 卡关项
+check_y CONFIG_PACKAGE_luci-app-adguardhome
+check_y CONFIG_PACKAGE_adguardhome
+check_y CONFIG_PACKAGE_luci-app-openclash
+check_y CONFIG_PACKAGE_ruby-yaml
+check_y CONFIG_PACKAGE_kmod-tun
+check_y CONFIG_PACKAGE_luci-app-zerotier
 
 N=$(grep -c '^CONFIG_TARGET_taurus_generic_DEVICE_.*=y' .config || true)
 if [ "$N" -ne 1 ]; then
