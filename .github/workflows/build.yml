@@ -1,0 +1,100 @@
+name: Build RTL9617C firmware (QuickStart built-in)
+
+# 两台 RTL9617C 光猫自编译固件：友华 PT1500-H10 2.5G / 天邑 TYFCA1
+# 底子：crysister/rtl9617c-immortalwrt (master, ImmortalWrt, Linux 6.18, apk)
+# 内置：luci-app-quickstart（QuickStart 首页）及其必需依赖
+# 不内置：iStore 商店（luci-app-store）——上游 luci-app-quickstart 默认
+#         LUCI_DEPENDS 含 +luci-app-store，本 workflow 在 feeds install 后
+#         把这一项摘掉，且不添加 istore feed，固件里不会有商店。
+# 不内置：iStoreX / Docker。
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      device:
+        description: "要编译的机型"
+        type: choice
+        required: true
+        default: both
+        options:
+          - both
+          - pt1500-h10
+          - tyfca1
+      upstream_ref:
+        description: "上游源码分支或提交（crysister/rtl9617c-immortalwrt）"
+        type: string
+        required: true
+        default: master
+
+env:
+  TZ: Asia/Shanghai
+  REPO_URL: https://github.com/crysister/rtl9617c-immortalwrt.git
+
+jobs:
+  prepare:
+    name: Resolve device matrix
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.set.outputs.matrix }}
+    steps:
+      - id: set
+        env:
+          DEVICE: ${{ inputs.device || 'both' }}
+        run: |
+          set -euo pipefail
+          PT='{"key":"pt1500-h10","profile":"youhua_pt1500_h10_2p5g","name":"PT1500-H10-2.5G","board":"youhua,pt1500-h10-2p5g"}'
+          TY='{"key":"tyfca1","profile":"tianyi_tyfca1_2p5g","name":"TYFCA1-2.5G","board":"tianyi,tyfca1-2p5g"}'
+          case "$DEVICE" in
+            pt1500-h10) MATRIX="{\"include\":[$PT]}" ;;
+            tyfca1)     MATRIX="{\"include\":[$TY]}" ;;
+            both)       MATRIX="{\"include\":[$PT,$TY]}" ;;
+            *) echo "::error::未知机型 $DEVICE"; exit 1 ;;
+          esac
+          echo "matrix=$MATRIX" >> "$GITHUB_OUTPUT"
+          echo "$MATRIX"
+
+  build:
+    name: Build ${{ matrix.name }}
+    needs: prepare
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.prepare.outputs.matrix) }}
+    steps:
+      - name: Checkout build repo
+        uses: actions/checkout@v4
+
+      - name: Free disk, swap and dependencies
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc \
+            /opt/hostedtoolcache/CodeQL /usr/local/share/boost /usr/lib/jvm 2>/dev/null || true
+          sudo docker image prune --all --force 2>/dev/null || true
+          sudo swapoff -a 2>/dev/null || true
+          sudo rm -f /swapfile
+          sudo fallocate -l 8G /swapfile
+          sudo chmod 600 /swapfile
+          sudo mkswap /swapfile && sudo swapon /swapfile
+          sudo -E apt-get -yqq update
+          sudo -E apt-get -yqq install --no-install-recommends \
+            build-essential clang llvm dwarves libssl-dev libelf-dev bc flex bison \
+            gawk gettext git subversion python3 python3-setuptools rsync unzip zip \
+            zstd dos2unix ccache qemu-utils file wget curl libncurses-dev xz-utils
+          sudo -E apt-get -yqq autoremove --purge
+          sudo -E apt-get -yqq clean
+          sudo -E timedatectl set-timezone "$TZ"
+          df -hT; free -h
+
+      # rtl9617c-pon-control 是 Rust 程序，需要 aarch64-unknown-linux-musl target，
+      # 且必须用 runner 自带 cargo（OpenWrt 自举 rustc 的 sysroot 没有该 target 的 std）。
+      # 此步做法参考 lu-1991/Taurus-openwrt-CI 的同名步骤。
+      - name: Prepare Rust target for RTL9617C
+        run: |
+          set -euo pipefail
+          RUSTUP_BIN=$(command -v rustup || true)
+          if [ -z "$RUSTUP_BIN" ] && [ -x "$HOME/.cargo/bin/rustup" ]; then
+            RUSTUP_BIN="$HOME/.cargo/bin/rustup"
