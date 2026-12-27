@@ -164,9 +164,10 @@ jobs:
           fi
           # 包可见性校验：quickstart 两件套必须在，商店必须不在
           ./scripts/feeds list -n > /tmp/feeds-list.txt
-          grep -qx 'quickstart' /tmp/feeds-list.txt || { echo "::error::feed 里没有 quickstart 包"; exit 1; }
-          grep -qx 'luci-app-quickstart' /tmp/feeds-list.txt || { echo "::error::feed 里没有 luci-app-quickstart 包"; exit 1; }
-          if grep -qx 'luci-app-store' /tmp/feeds-list.txt; then
+          head -50 /tmp/feeds-list.txt
+          [ -d package/feeds/nas/quickstart ] || { echo "::error::feed 里没有 quickstart 包"; exit 1; }
+          [ -d package/feeds/nas_luci/luci-app-quickstart ] || { echo "::error::feed 里没有 luci-app-quickstart 包"; exit 1; }
+          if grep -qw 'luci-app-store' /tmp/feeds-list.txt; then
             echo "::error::feed 里出现了 luci-app-store，与不内置商店的范围不符"; exit 1
           fi
           echo "feed 校验通过：有 quickstart / luci-app-quickstart，无 luci-app-store"
@@ -197,8 +198,8 @@ jobs:
           JOBS=$(awk -v p="$(nproc)" '/^MemAvailable:/{m=int($2/2097152)+1} END{print m<p?m:p}' /proc/meminfo)
           JOBS=$(( JOBS < 1 ? 1 : JOBS ))
           echo "开始编译 (${JOBS} 线程)，机型: ${{ matrix.profile }}"
-          mkdir -p "$GITHUB_WORKSPACE/build-logs"
-                    if make -j"$JOBS" 2>&1 | tee "$GITHUB_WORKSPACE/build-logs/build.log"; then
+                    mkdir -p "$GITHUB_WORKSPACE/build-logs"
+          if make -j"$JOBS" 2>&1 | tee "$GITHUB_WORKSPACE/build-logs/build.log"; then
             echo "多线程编译成功"
           else
             echo "::warning::多线程编译失败，单线程重试定位"
