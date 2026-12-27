@@ -1,1 +1,84 @@
-待定
+# RTL9617C 光猫自编译固件（QuickStart 内置版）
+
+给两台 RTL9617C 光猫云编译 ImmortalWrt 固件，**内置 QuickStart 首页**，
+**不内置 iStore 商店、不内置 iStoreX/Docker**。
+
+| 机型 | profile | board_name | 硬件 |
+|---|---|---|---|
+| 友华 PT1500-H10 2.5G | `youhua_pt1500_h10_2p5g` | `youhua,pt1500-h10-2p5g` | 纯有线 1×2.5G+3×千兆+FXS，无 Wi-Fi，光口 XG-PON/10G-EPON |
+| 天邑 TYFCA1 | `tianyi_tyfca1_2p5g` | `tianyi,tyfca1-2p5g` | 1×2.5G+1×千兆(iTV)，双频 Wi-Fi 6，1G PON |
+
+两台均为 512MB RAM / 256MB SPI-NAND。
+
+## 底子与来源
+
+- 源码：`crysister/rtl9617c-immortalwrt` master（ImmortalWrt，target `taurus/generic`，
+  内核 6.18，aarch64，包管理器 apk）。两个 profile 均在上游
+  `target/linux/taurus/image/Makefile` 中，workflow 每次都会先校验 profile 存在。
+- QuickStart 后端 `quickstart`（预编译二进制）：`linkease/nas-packages`（master）
+  的 `network/services/quickstart`。
+- QuickStart 前端 `luci-app-quickstart`：`linkease/nas-packages-luci`（main）
+  的 `luci/luci-app-quickstart`。
+- **商店为什么不在固件里**：上游 `luci-app-quickstart` 的 `LUCI_DEPENDS`
+  是 `+quickstart +luci-app-store`，默认会把商店一起带进来。本仓库的做法是
+  不添加 `linkease/istore` feed，并在 feeds install 后把 Makefile 里那一项
+  `+luci-app-store` 摘掉，再校验 feed 列表和 `.config` 里都没有商店。
+  代价：QuickStart 首页里指向应用商店的入口点了会无处可去，首页其余功能不受影响。
+- workflow 结构参考 `lu-1991/Taurus-openwrt-CI`（同平台、两台机型都覆盖的
+  现成云编译仓库），但只保留本范围需要的部分：没有代理插件、没有主题套件、
+  没有工具链缓存。Rust target 那步是必需的（`rtl9617c-pon-control` 要
+  `aarch64-unknown-linux-musl`），照其做法保留。
+
+## 怎么运行
+
+1. 把本仓库推到 GitHub（公开或私有均可，Actions 免费额度注意私有仓库分钟数）。
+2. 打开仓库 **Actions → Build RTL9617C firmware (QuickStart built-in) → Run workflow**。
+3. `device` 选 `both`（两台都编）或单台；`upstream_ref` 默认 `master`，
+   想锁版本可填上游某个提交号。
+4. 编完在该次运行的 **Artifacts** 里下载：
+   - `firmware-pt1500-h10-<上游短提交>` / `firmware-tyfca1-<上游短提交>`
+   - 里面有 sysupgrade 与 recovery 两个 `.itb`、`sha256sums.txt`、
+     `build.config`（实际生效的完整配置）、`BUILD-INFO.txt`。
+5. 失败时下载 `build-logs-*` artifact 看日志；配置校验不过会在编译前就停，
+   不会静默出一个没 QuickStart 的包。
+
+首次编译没有缓存，两台并行各编各的，时间以 Actions 实际为准。
+
+## 产物文件名
+
+```
+immortalwrt-taurus-generic-youhua_pt1500_h10_2p5g-squashfs-sysupgrade.itb
+immortalwrt-taurus-generic-youhua_pt1500_h10_2p5g-initramfs-recovery.itb
+immortalwrt-taurus-generic-tianyi_tyfca1_2p5g-squashfs-sysupgrade.itb
+immortalwrt-taurus-generic-tianyi_tyfca1_2p5g-initramfs-recovery.itb
+```
+
+（上游若改命名，以 artifact 里实际文件名为准，刷前对 profile 名。）
+
+## 刷机前必做（别跳）
+
+1. **对机型**：设备上执行 `cat /tmp/sysinfo/board_name`，必须与上表 board_name
+   一致；固件文件名里的 profile 必须与你的机型一致。两台固件**不通用**，
+   刷错变砖。
+2. **备份**：导出当前配置备份（LuCI 系统→备份/升级，或 `sysupgrade -b`），
+   并确认原厂分区 / factory 备份还在电脑上另存一份。factory 是本机专属
+   （MAC/PON SN/Wi-Fi 校准），绝不能用别人的，也不要在刷机时动它。
+3. **先验包**：SSH 上传 sysupgrade 包到 `/tmp`，先跑
+   `sysupgrade -T /tmp/<文件名>.itb` 测试通过再刷；不要用 `-F` 强刷。
+4. **接线**：刷机全程网线直连千兆口（TYFCA1 用 iTV 千兆口；PT1500-H10 进
+   U-Boot 恢复页也必须插千兆口，2.5G 口不认），不要接光纤，不要断电。
+5. 保留配置升级可保留现有设置；若刷完 QuickStart 首页异常，先清浏览器缓存，
+   再考虑不保留配置重刷并导入备份。
+6. recovery 包是内存运行的恢复镜像（设置断电就丢），只用于救砖/首次刷入，
+   日常升级用 sysupgrade 包，别刷反。
+
+## 改配置
+
+- 两台共用包：`configs/common.config`（QuickStart 依赖链在这里，删包前想清楚，
+  defconfig 会静默丢弃依赖不满足的包，校验步骤会因此报错停）。
+- 机型专属：`configs/<profile>.config`。
+- 想以后把商店加回来：workflow 里加回 `src-git istore
+  https://github.com/linkease/istore.git;main` feed、去掉摘依赖的 sed、
+  common.config 加 `CONFIG_PACKAGE_luci-app-store=y` 和 `CONFIG_PACKAGE_xz-utils=y`
+  （商店依赖 tar，tar 的 XZ 选项需要 xz-utils，否则商店会被 defconfig 静默丢弃），
+  并改 `scripts/validate-config.sh` 的商店校验方向。
