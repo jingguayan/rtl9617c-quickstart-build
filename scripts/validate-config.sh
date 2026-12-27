@@ -26,13 +26,7 @@ check_y CONFIG_PACKAGE_quickstart
 check_y CONFIG_PACKAGE_block-mount
 check_y CONFIG_PACKAGE_luci
 # Lienol 风格适配版新增卡关项
-check_y CONFIG_PACKAGE_luci-app-store
-check_y CONFIG_PACKAGE_luci-app-passwall
-check_y CONFIG_PACKAGE_luci-app-ssr-plus
 check_y CONFIG_PACKAGE_dnsmasq-full
-check_y CONFIG_PACKAGE_sing-box
-check_y CONFIG_PACKAGE_xray-core
-check_y CONFIG_PACKAGE_chinadns-ng
 check_y CONFIG_PACKAGE_luci-app-ramfree
 # 广告过滤 + OpenClash 卡关项
 check_y CONFIG_PACKAGE_luci-app-adguardhome
