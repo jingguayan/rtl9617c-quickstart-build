@@ -1,6 +1,6 @@
 # RTL9617C 光猫自编译固件（瘦身版 + RouteLink + MaoFan 主题）
 
-给两台 RTL9617C 光猫云编译 ImmortalWrt 固件，内置 **QuickStart 首页 +
+给四台 RTL9617C 光猫云编译 ImmortalWrt 固件，内置 **QuickStart 首页 +
 iStore 商店 + OpenClash + AdGuardHome 广告过滤 + RouteLink 路由器插件 +
 MaoFan 主题（默认主题）**，另有 Lienol feed 轻量应用、DDNS、UPnP、WOL、
 ttyd、frpc、ZeroTier 核心、curl、iperf3。
@@ -9,7 +9,8 @@ ttyd、frpc、ZeroTier 核心、curl、iperf3。
 编译分别挂在 shadowsocks-rust 离线缺依赖、luci-app-zerotier 脚本冲突，
 每次近 3 小时）、iStoreX、Docker（512MB RAM 塞不下）。
 
-> 本 README 随每次新编译更新：功能清单、最新产物与校验值以本文件为准。
+> **硬规矩（用户 2026-12-28 定）：每次新编译，README 与 Releases 更新说明必须同步更新。**
+> 功能清单、最新产物与校验值以本文件为准；Release 说明取 CHANGELOG.md。
 > 最近更新：2026-12-28，提交 `95d1580` 编译成功。
 
 ## 最新产物（2026-12-28）
@@ -35,8 +36,10 @@ MaoFan 为默认主题，刷完开机即生效。
 |---|---|---|---|
 | 友华 PT1500-H10 2.5G | `youhua_pt1500_h10_2p5g` | `youhua,pt1500-h10-2p5g` | 纯有线 1×2.5G+3×千兆+FXS，无 Wi-Fi，光口 XG-PON/10G-EPON |
 | 天邑 TYFCA1 | `tianyi_tyfca1_2p5g` | `tianyi,tyfca1-2p5g` | 1×2.5G+1×千兆(iTV)，双频 Wi-Fi 6，1G PON |
+| 天邑 TYFZA1 4GE FPGA | `tianyi_tyfza1_4ge` | `tianyi,tyfza1-4ge` | 4×千兆，双频 Wi-Fi 6，USB 3.0，FXS，10G PON |
+| 天邑 TYFZA1 4GE ASIC | `tianyi_tyfza1_4ge_asic` | `tianyi,tyfza1-4ge-asic` | 4×千兆，双频 Wi-Fi 6，USB 3.0，FXS，10G PON |
 
-两台均为 512MB RAM / 256MB SPI-NAND，架构 `aarch64_cortex-a53`，包管理器 apk。
+四台均为 512MB RAM / 256MB SPI-NAND，架构 `aarch64_cortex-a53`，包管理器 apk。
 
 ## 内置功能与注意
 
@@ -78,7 +81,7 @@ MaoFan 为默认主题，刷完开机即生效。
 
 ## 怎么运行
 
-推送到 main 即自动两台编译；也可 Actions 页手动 Run workflow 选机型。
+推送到 main 即自动四台编译；也可 Actions 页手动 Run workflow 选机型。
 编完在运行页 Artifacts 下载 `firmware-<机型>-<上游短提交>`，内含
 sysupgrade 与 recovery 两个 `.itb`、`sha256sums.txt`、`build.config`、
 `BUILD-INFO.txt`。失败时下载 `build-logs-*` 看原文。
@@ -94,6 +97,10 @@ immortalwrt-taurus-generic-youhua_pt1500_h10_2p5g-squashfs-sysupgrade.itb
 immortalwrt-taurus-generic-youhua_pt1500_h10_2p5g-initramfs-recovery.itb
 immortalwrt-taurus-generic-tianyi_tyfca1_2p5g-squashfs-sysupgrade.itb
 immortalwrt-taurus-generic-tianyi_tyfca1_2p5g-initramfs-recovery.itb
+immortalwrt-taurus-generic-tianyi_tyfza1_4ge-squashfs-sysupgrade.itb
+immortalwrt-taurus-generic-tianyi_tyfza1_4ge-initramfs-recovery.itb
+immortalwrt-taurus-generic-tianyi_tyfza1_4ge_asic-squashfs-sysupgrade.itb
+immortalwrt-taurus-generic-tianyi_tyfza1_4ge_asic-initramfs-recovery.itb
 ```
 
 ## 刷机前必做（别跳）
@@ -117,4 +124,4 @@ immortalwrt-taurus-generic-tianyi_tyfca1_2p5g-initramfs-recovery.itb
 - 加包：先确认 feed 里有，再加 `CONFIG_PACKAGE_<包名>=y`，并在
   `scripts/validate-config.sh` 加 `check_y` 卡关，防 defconfig 静默丢弃。
 - 不在 feed 里的源码包：照 RouteLink/MaoFan 的注入方式写进校验脚本。
-- 每次新编译后更新本 README 的功能清单与最新产物表。
+- **硬规矩：每次新编译，README 功能清单/产物表与 CHANGELOG（Release 说明）必须同步更新，先写说明再推送配置。**
