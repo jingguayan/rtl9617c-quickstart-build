@@ -24,8 +24,18 @@ if [ ! -d package/routelinkd ]; then
              luci-theme-maofan luci-app-maofan maofan-data maofan-stun; do
     echo "CONFIG_PACKAGE_${pkg}=y" >> .config
   done
+  # MaoFan 设为默认主题（主题包本身只注册不启用）
+  mkdir -p package/base-files/files/etc/uci-defaults
+  cat > package/base-files/files/etc/uci-defaults/99-maofan-default-theme <<'EOS'
+#!/bin/sh
+uci -q set luci.themes.Maofan=/luci-static/maofan
+uci -q set luci.main.mediaurlbase=/luci-static/maofan
+uci commit luci
+exit 0
+EOS
+  chmod +x package/base-files/files/etc/uci-defaults/99-maofan-default-theme
   make defconfig
-  echo "RouteLink + MaoFan 注入完成"
+  echo "RouteLink + MaoFan 注入完成（MaoFan 为默认主题）"
 fi
 
 fail=0
