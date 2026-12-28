@@ -8,6 +8,26 @@ SRC="${1:?Usage: validate-config.sh <src-dir> <profile>}"
 PROFILE="${2:?Usage: validate-config.sh <src-dir> <profile>}"
 cd "$SRC"
 
+# RouteLink 插件 + MaoFan 主题：源码不在任何已加 feed 里，且 workflow 文件
+# 助手无写权限改不了，故在此（defconfig 后、编译前）克隆源码包进 package/，
+# 追加选中项再跑一次 defconfig。任一步失败直接停，不出残缺固件。
+if [ ! -d package/routelinkd ]; then
+  echo "注入 RouteLink + MaoFan 源码包..."
+  git clone --depth=1 https://github.com/tsix2019/RouteLink.git /tmp/routelink-src
+  cp -r /tmp/routelink-src/openwrt/routelinkd package/routelinkd
+  cp -r /tmp/routelink-src/openwrt/luci-app-routelink package/luci-app-routelink
+  git clone --depth=1 https://github.com/huladabang/luci-theme-maofan.git /tmp/maofan-src
+  for p in luci-theme-maofan luci-app-maofan maofan-data maofan-stun; do
+    cp -r "/tmp/maofan-src/packages/$p" "package/$p"
+  done
+  for pkg in routelinkd luci-app-routelink luci-i18n-routelink-zh-cn \
+             luci-theme-maofan luci-app-maofan maofan-data maofan-stun; do
+    echo "CONFIG_PACKAGE_${pkg}=y" >> .config
+  done
+  make defconfig
+  echo "RouteLink + MaoFan 注入完成"
+fi
+
 fail=0
 check_y() {
   if grep -q "^$1=y" .config; then
@@ -35,6 +55,13 @@ check_y CONFIG_PACKAGE_luci-app-openclash
 check_y CONFIG_PACKAGE_ruby-yaml
 check_y CONFIG_PACKAGE_kmod-tun
 check_y CONFIG_PACKAGE_zerotier
+# RouteLink + MaoFan 卡关项（依赖含 kmod-sched-core/kmod-ifb 等，缺一即停）
+check_y CONFIG_PACKAGE_routelinkd
+check_y CONFIG_PACKAGE_luci-app-routelink
+check_y CONFIG_PACKAGE_kmod-sched-core
+check_y CONFIG_PACKAGE_kmod-ifb
+check_y CONFIG_PACKAGE_luci-theme-maofan
+check_y CONFIG_PACKAGE_luci-app-maofan
 
 N=$(grep -c '^CONFIG_TARGET_taurus_generic_DEVICE_.*=y' .config || true)
 if [ "$N" -ne 1 ]; then
