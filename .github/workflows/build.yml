@@ -26,6 +26,8 @@ on:
           - both
           - pt1500-h10
           - tyfca1
+          - tyfza1-4ge
+          - tyfza1-4ge-asic
       upstream_ref:
         description: "上游源码分支或提交（crysister/rtl9617c-immortalwrt）"
         type: string
@@ -50,10 +52,14 @@ jobs:
           set -euo pipefail
           PT='{"key":"pt1500-h10","profile":"youhua_pt1500_h10_2p5g","name":"PT1500-H10-2.5G","board":"youhua,pt1500-h10-2p5g"}'
           TY='{"key":"tyfca1","profile":"tianyi_tyfca1_2p5g","name":"TYFCA1-2.5G","board":"tianyi,tyfca1-2p5g"}'
+          ZA='{"key":"tyfza1-4ge","profile":"tianyi_tyfza1_4ge","name":"TYFZA1-4GE-FPGA","board":"tianyi,tyfza1-4ge"}'
+          ZB='{"key":"tyfza1-4ge-asic","profile":"tianyi_tyfza1_4ge_asic","name":"TYFZA1-4GE-ASIC","board":"tianyi,tyfza1-4ge-asic"}'
           case "$DEVICE" in
             pt1500-h10) MATRIX="{\"include\":[$PT]}" ;;
             tyfca1)     MATRIX="{\"include\":[$TY]}" ;;
-            both)       MATRIX="{\"include\":[$PT,$TY]}" ;;
+            tyfza1-4ge) MATRIX="{\"include\":[$ZA]}" ;;
+            tyfza1-4ge-asic) MATRIX="{\"include\":[$ZB]}" ;;
+            both)       MATRIX="{\"include\":[$PT,$TY,$ZA,$ZB]}" ;;
             *) echo "::error::未知机型 $DEVICE"; exit 1 ;;
           esac
           echo "matrix=$MATRIX" >> "$GITHUB_OUTPUT"
