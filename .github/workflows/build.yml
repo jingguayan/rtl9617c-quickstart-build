@@ -1,4 +1,4 @@
-name: Build RTL9617C firmware (full-feature, QuickStart built-in)
+name: Build RTL9617C firmware (slim + RouteLink + MaoFan)
 
 # 两台 RTL9617C 光猫自编译固件：友华 PT1500-H10 2.5G / 天邑 TYFCA1
 # 底子：crysister/rtl9617c-immortalwrt (master, ImmortalWrt, Linux 6.18, apk)
@@ -12,6 +12,9 @@ name: Build RTL9617C firmware (full-feature, QuickStart built-in)
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - 'README.md'
+      - 'CHANGELOG.md'
   workflow_dispatch:
     inputs:
       device:
@@ -251,7 +254,7 @@ jobs:
             echo "机型: ${{ matrix.name }} (${{ matrix.profile }})"
             echo "board_name: ${{ matrix.board }}"
             echo "上游: crysister/rtl9617c-immortalwrt @ ${UPSTREAM_COMMIT}"
-            echo "内置: QuickStart + iStore 商店 + PassWall + SSR Plus+ + OpenClash + AdGuardHome"
+            echo "内置: QuickStart + iStore 商店 + OpenClash + AdGuardHome + RouteLink + MaoFan(默认主题)"
           } > BUILD-INFO.txt
 
       - name: Upload firmware artifact
@@ -269,3 +272,51 @@ jobs:
           name: build-logs-${{ matrix.key }}-${{ github.run_id }}
           path: build-logs/
           if-no-files-found: ignore
+
+  release:
+    name: Publish GitHub Release
+    needs: build
+    if: success()
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout build repo (for CHANGELOG)
+        uses: actions/checkout@v4
+
+      - name: Download firmware artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-files
+          pattern: firmware-*
+          merge-multiple: false
+
+      - name: Compose release notes
+        run: |
+          set -euo pipefail
+          DATE=$(TZ=Asia/Shanghai date +%Y-%m-%d)
+          echo "TAG=build-${DATE}-${GITHUB_SHA::7}" >> "$GITHUB_ENV"
+          {
+            echo "## 本次更新"
+            echo
+            if [ -f CHANGELOG.md ]; then cat CHANGELOG.md; else echo "（无更新说明）"; fi
+            echo
+            echo "## 产物校验"
+            echo
+            find release-files -name sha256sums.txt -exec sh -c 'echo "### $1"; cat "$1"; echo' _ {} \;
+            echo "刷机前核对 board_name 与 profile，sysupgrade -T 通过再刷，不要用 -F。"
+          } > release-notes.md
+          cat release-notes.md
+
+      - name: Create release with firmware files
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.TAG }}
+          name: RTL9617C 固件 ${{ env.TAG }}
+          body_path: release-notes.md
+          files: |
+            release-files/**/*.itb
+            release-files/**/sha256sums.txt
+            release-files/**/BUILD-INFO.txt
+            release-files/**/build.config
+            release-files/**/*.manifest
