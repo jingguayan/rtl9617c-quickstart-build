@@ -1,19 +1,20 @@
-### 2026-12-28 RouteLink + MaoFan 版（提交 95d1580）
+### 2026-12-28 新增 TYFZA1 4口千兆版适配
 
 **新增**
-- RouteLink 路由器插件：routelinkd + luci-app-routelink + 中文包，连同
-  kmod-sched-core / kmod-ifb / kmod-sched-flower 等依赖编入固件。
-  手机 App 可用按设备流量统计、限速、配额、推送。
-- MaoFan 主题四件套（luci-theme-maofan / luci-app-maofan / maofan-data /
-  maofan-stun），并设为默认主题，刷完开机即生效。
+- 天邑 TYFZA1 4口千兆版两个变体一起编译：FPGA 版
+  （`tianyi_tyfza1_4ge`，board_name `tianyi,tyfza1-4ge`）与 ASIC 版
+  （`tianyi_tyfza1_4ge_asic`，board_name `tianyi,tyfza1-4ge-asic`）。
+  功能包与 TYFCA1/PT1500-H10 相同：QuickStart + iStore 商店 +
+  OpenClash + AdGuardHome + RouteLink + MaoFan 默认主题等。
+- 刷前必须先确认本机是 FPGA 还是 ASIC（factory 工具 dump mtd4，
+  有 ubi_fpga 为 FPGA），只刷对应变体，刷错会出问题。factory 模板
+  分别为 `tianyi-tyfza1-4ge` / `tianyi-tyfza1-4ge-asic`，生成 8MiB，
+  必须用本机生成的，绝不能用别人的。
 
 **移除**
-- 无（PassWall / SSR Plus+ 已于上一版瘦身移除，本版保持）。
-
-**保留**
-- QuickStart + iStore 商店、OpenClash、AdGuardHome、Lienol 轻量应用、
-  DDNS / UPnP / WOL / ttyd / frpc、ZeroTier 核心、curl、iperf3。
+- 无。
 
 **注意**
-- RouteLink 不要在线安装（snapshots 源失效、kmod 无处下载），已编入固件。
-- AdGuardHome 启用前先改 dnsmasq DNS 端口；OpenClash 核心首次联网下载。
+- TYFZA1 光口是 10G PON，只认 XG-PON/XGS-PON/10G-EPON，不认老 GPON。
+- RouteLink 不要在线安装，已编入固件；AdGuardHome 启用前改 dnsmasq
+  DNS 端口；OpenClash 核心首次联网下载。
