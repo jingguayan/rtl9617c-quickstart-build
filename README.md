@@ -1,12 +1,12 @@
 # RTL9617C 光猫自编译固件（瘦身版 + RouteLink + MaoFan + OpenAppFilter）
 
 给四台 RTL9617C 光猫云编译 ImmortalWrt 固件，内置 **OpenClash +
-AdGuardHome 广告过滤 + OpenAppFilter 应用过滤（禁 App/游戏）+ RouteLink
+OpenAppFilter 应用过滤（禁 App/游戏）+ RouteLink
 路由器插件 + MaoFan 主题（默认主题）**，另有 Lienol feed 轻量应用、
 DDNS、UPnP、WOL、ttyd、ZeroTier 核心、curl、iperf3。
 
 2026-12-30 起移除 QuickStart 首页、iStore 商店及全部 iStore 相关件、
-frpc 内网穿透。
+frpc 内网穿透、AdGuardHome、OpenVPN 客户端。
 
 **不内置**：PassWall、SSR Plus+（2026-12-27 瘦身移除；全功能版两次
 编译分别挂在 shadowsocks-rust 离线缺依赖、luci-app-zerotier 脚本冲突，
@@ -63,9 +63,6 @@ workflow 时合并四台再发。其余机型刷前务必 `sysupgrade -T` 验包
   游戏。kmod-oaf 内核模块随固件编译，在线装不了。DPI 识别与硬件流量
   分载可能冲突，开过滤后千兆可能跑不满，测速掉速先关它排查。
 - **OpenClash**：mihomo 核心不在固件里，首次在 LuCI 里联网下载（aarch64）。
-- **AdGuardHome**：与 dnsmasq 都想占 53 端口。启用前先把 dnsmasq 的 DNS
-  端口改到非 53（如 5353）或关掉 dnsmasq 的 DNS 功能，再让 AdGuardHome
-  接管 53。512MB RAM 下与代理同时常驻内存吃紧，规则别堆太多。
 - **RouteLink**：手机 App（tsix2019/RouteLink）配套插件，LuCI「服务 →
   RouteLink」可设置；按设备流量统计、限速、配额、推送。硬件加速的流量
   统计不到（会提示偏少），软件加速无影响。数据存 `/etc/routelink`，上限
@@ -86,7 +83,6 @@ workflow 时合并四台再发。其余机型刷前务必 `sysupgrade -T` 验包
 - OpenClash：`vernesong/OpenClash` master feed。
 - Lienol 轻量应用：`Lienol/openwrt-package` main（只选轻量件，跳过
   syncthing、kodexplorer、softethervpn 等大件）。
-- AdGuardHome：immortalwrt luci/packages feed。
 - RouteLink：`tsix2019/RouteLink` 的 `openwrt/routelinkd` 与
   `openwrt/luci-app-routelink` 源码包。
 - MaoFan：`huladabang/luci-theme-maofan` 的 `packages/` 四件套源码。

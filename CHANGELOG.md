@@ -11,12 +11,11 @@
 - QuickStart 首页、iStore 商店及全部 iStore 相关件（linkease 的
   istore/nas/nas_luci 三个 feed 一并去掉），以及 QuickStart 带入的
   磁盘工具链（smartmontools/mdadm/parted/e2fsprogs/lsblk 等）。
-- frpc 内网穿透（luci-app-frpc）。
+- frpc 内网穿透（luci-app-frpc）、AdGuardHome 广告过滤、OpenVPN 客户端。
 
 **注意**
 - 保留 block-mount（挂 USB 存储）、bash/ip-full（OpenClash 依赖）。
-- RouteLink 不要在线安装，已编入固件；AdGuardHome 启用前改 dnsmasq
-  DNS 端口；OpenClash 核心首次联网下载。
+- RouteLink 不要在线安装，已编入固件；OpenClash 核心首次联网下载。
 - TYFZA1 刷前确认 FPGA/ASIC，只刷对应变体；光口 10G PON 不认老 GPON。
 
 ### 2026-12-28 新增 TYFZA1 4口千兆版适配
@@ -37,5 +36,4 @@
 
 **注意**
 - TYFZA1 光口是 10G PON，只认 XG-PON/XGS-PON/10G-EPON，不认老 GPON。
-- RouteLink 不要在线安装，已编入固件；AdGuardHome 启用前改 dnsmasq
-  DNS 端口；OpenClash 核心首次联网下载。
+- RouteLink 不要在线安装，已编入固件；OpenClash 核心首次联网下载。
