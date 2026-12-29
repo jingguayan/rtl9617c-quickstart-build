@@ -1,0 +1,133 @@
+#!/bin/sh
+# luci.cleaner - visual junk/cache cleaner backend (whitelist only).
+# scan: report overlay/tmp/memory usage and per-category sizes.
+# clean: delete only the whitelisted paths of the requested categories.
+
+size_of() {
+	# total bytes of existing paths passed as arguments (files or dirs)
+	total=0
+	for p in "$@"; do
+		[ -e "$p" ] || continue
+		s=$(du -sk "$p" 2>/dev/null | awk '{print $1}')
+		[ -n "$s" ] && total=$((total + s * 1024))
+	done
+	echo "$total"
+}
+
+glob_size() {
+	# size_of with shell globs expanded by caller via set --
+	size_of "$@"
+}
+
+cat_size() {
+	case "$1" in
+	logs) size_of /overlay/upper/var/log /var/log ;;
+	lucicache) glob_size /tmp/luci-indexcache* /tmp/luci-modulecache ;;
+	pkgcache) size_of /var/cache/apk /overlay/upper/var/cache/apk /tmp/opkg-lists ;;
+	openclash) glob_size /etc/openclash/*.log /tmp/openclash*.log /etc/openclash/cache.db ;;
+	routelink) size_of /etc/routelink ;;
+	crash) glob_size /tmp/crash* /var/crash /overlay/upper/var/crash ;;
+	backups) glob_size /overlay/upper/etc/*.bak /overlay/upper/etc/config/*.bak /tmp/sysupgrade*.tar* /tmp/backup*.tar* ;;
+	memcache)
+		awk '/^Cached:/{print $2*1024}' /proc/meminfo ;;
+	*) echo 0 ;;
+	esac
+}
+
+cat_clean() {
+	case "$1" in
+	logs)
+		find /overlay/upper/var/log /var/log -type f -delete 2>/dev/null ;;
+	lucicache)
+		rm -rf /tmp/luci-indexcache* /tmp/luci-modulecache 2>/dev/null ;;
+	pkgcache)
+		rm -rf /var/cache/apk/* /overlay/upper/var/cache/apk/* /tmp/opkg-lists 2>/dev/null ;;
+	openclash)
+		rm -f /etc/openclash/*.log /tmp/openclash*.log /etc/openclash/cache.db 2>/dev/null ;;
+	routelink)
+		rm -rf /etc/routelink/* 2>/dev/null ;;
+	crash)
+		rm -rf /tmp/crash* /var/crash/* /overlay/upper/var/crash/* 2>/dev/null ;;
+	backups)
+		rm -f /overlay/upper/etc/*.bak /overlay/upper/etc/config/*.bak \
+			/tmp/sysupgrade*.tar* /tmp/backup*.tar* 2>/dev/null ;;
+	memcache)
+		sync
+		echo 3 > /proc/sys/vm/drop_caches 2>/dev/null ;;
+	esac
+	return 0
+}
+
+df_field() {
+	# $1=mount $2=field(2=total 3=used 4=avail) in bytes
+	df -k "$1" 2>/dev/null | awk -v f="$2" 'NR==2{print $f*1024}'
+}
+
+scan() {
+	ov_total=$(df_field /overlay 2); ov_used=$(df_field /overlay 3); ov_avail=$(df_field /overlay 4)
+	[ -n "$ov_total" ] || { ov_total=$(df_field / 2); ov_used=$(df_field / 3); ov_avail=$(df_field / 4); }
+	tmp_used=$(df_field /tmp 3)
+	mem_total=$(awk '/^MemTotal:/{print $2*1024}' /proc/meminfo)
+	mem_avail=$(awk '/^MemAvailable:/{print $2*1024}' /proc/meminfo)
+	mem_cached=$(cat_size memcache)
+
+	printf '{"overlay_total":%s,"overlay_used":%s,"overlay_avail":%s,"tmp_used":%s,"mem_total":%s,"mem_avail":%s,"mem_cached":%s,"categories":[' \
+		"${ov_total:-0}" "${ov_used:-0}" "${ov_avail:-0}" "${tmp_used:-0}" \
+		"${mem_total:-0}" "${mem_avail:-0}" "${mem_cached:-0}"
+	first=1
+	# id|label|desc|safe(1=pre-checked)
+	for entry in \
+		"logs|系统与插件日志|/var/log 下的日志文件，删了不影响运行|1" \
+		"lucicache|LuCI 界面缓存|菜单/模块缓存，界面错乱时清它，删后自动重建|1" \
+		"pkgcache|软件包缓存|apk/opkg 下载缓存与软件列表|1" \
+		"openclash|OpenClash 日志与缓存|运行日志和 cache.db，不动配置与核心|1" \
+		"crash|崩溃转储|程序崩溃留下的 crash 文件|1" \
+		"backups|旧备份残留|配置 .bak 与临时备份包|0" \
+		"routelink|RouteLink 统计数据|清空后流量统计从零开始，上限 32MB|0" \
+		"memcache|内存缓存|drop_caches 释放文件缓存，系统会自动重新缓存|0"
+	do
+		id=${entry%%|*}; rest=${entry#*|}
+		label=${rest%%|*}; rest=${rest#*|}
+		desc=${rest%%|*}; safe=${rest#*|}
+		size=$(cat_size "$id")
+		[ "$first" = 1 ] || printf ','
+		first=0
+		printf '{"id":"%s","label":"%s","desc":"%s","size":%s,"safe":%s}' \
+			"$id" "$label" "$desc" "${size:-0}" "$safe"
+	done
+	printf ']}\n'
+}
+
+clean() {
+	input=$(cat)
+	freed=0
+	results=""
+	for id in logs lucicache pkgcache openclash crash backups routelink memcache; do
+		case "$input" in
+		*"\"$id\""*)
+			before=$(cat_size "$id")
+			cat_clean "$id"
+			after=$(cat_size "$id")
+			gain=$((before - after))
+			[ "$gain" -lt 0 ] && gain=0
+			freed=$((freed + gain))
+			results="$results{\"id\":\"$id\",\"freed\":$gain},"
+			;;
+		esac
+	done
+	results=${results%,}
+	printf '{"ok":true,"freed":%s,"results":[%s]}\n' "$freed" "$results"
+}
+
+case "$1" in
+list)
+	echo '{"scan":{},"clean":{"categories":["logs"]}}'
+	;;
+call)
+	case "$2" in
+	scan) scan ;;
+	clean) clean ;;
+	*) echo '{"error":"unknown method"}' ;;
+	esac
+	;;
+esac

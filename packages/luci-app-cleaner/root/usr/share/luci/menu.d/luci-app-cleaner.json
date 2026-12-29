@@ -1,0 +1,1 @@
+{"admin/system/cleaner":{"action":{"path":"cleaner","type":"view"},"depends":{"acl":["luci-app-cleaner"]},"order":95,"title":"垃圾清理"}}
