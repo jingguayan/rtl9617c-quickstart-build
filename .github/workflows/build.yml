@@ -1,13 +1,14 @@
-name: Build RTL9617C firmware (slim + RouteLink + MaoFan)
+name: Build RTL9617C firmware (slim + RouteLink + Argon/Aurora + OpenAppFilter)
 
 # 两台 RTL9617C 光猫自编译固件：友华 PT1500-H10 2.5G / 天邑 TYFCA1
 # 底子：crysister/rtl9617c-immortalwrt (master, ImmortalWrt, Linux 6.18, apk)
-# 内置：QuickStart + iStore 商店 + PassWall / SSR Plus+ / OpenClash
-#       + AdGuardHome 广告过滤 + Lienol 轻量应用 / DDNS / UPnP / ZeroTier 等
+# 内置：OpenClash + OpenAppFilter 应用过滤
+#       + RouteLink + Argon 深色默认主题(Aurora/MaoFan 可切换) + Lienol 轻量应用等
+# 2026-12-30 移除 QuickStart / iStore 商店及全部 iStore 相关件、frpc、AdGuardHome、OpenVPN。
 # 说明：Lienol/openwrt 本体没有 taurus 目标（rtl9617c 代码搜索为 0），
 #       故保留 crysister taurus 底子，以 feed 引入 Lienol 标志性功能包，
 #       即“Lienol 风格适配版”，不是 Lienol 源码移植。
-# 不内置：iStoreX / Docker（512MB RAM 不塞）。
+# 不内置：PassWall / SSR Plus+ / iStoreX / Docker（512MB RAM 不塞）。
 
 on:
   push:
@@ -33,6 +34,10 @@ on:
         type: string
         required: true
         default: master
+
+concurrency:
+  group: build-rtl9617c
+  cancel-in-progress: true
 
 env:
   TZ: Asia/Shanghai
@@ -148,13 +153,11 @@ jobs:
             echo "::error::上游 image/Makefile 没有 Device/${{ matrix.profile }}"; exit 1; }
           echo "机型 profile 确认: ${{ matrix.profile }} (board_name 应为 ${{ matrix.board }})"
 
-      - name: Add plugin feeds (QuickStart / PassWall / OpenClash / AdGuardHome)
+      - name: Add plugin feeds (PassWall / OpenClash)
         run: |
           set -euo pipefail
           cd openwrt
           # feed 来源（均已实测存在）：
-          #   nas / nas_luci : linkease，QuickStart 后端与前端
-          #   istore         : linkease 商店（本版加回）
           #   passwall_packages / passwall : Openwrt-Passwall 组织
           #                    （原 xiaorouji，已迁移，旧地址 404）
           #   helloworld     : fw876，SSR Plus+
@@ -168,9 +171,6 @@ jobs:
           src-git passwall https://github.com/Openwrt-Passwall/openwrt-passwall.git;main
           src-git helloworld https://github.com/fw876/helloworld.git
           src-git lienol https://github.com/Lienol/openwrt-package.git;main
-          src-git istore https://github.com/linkease/istore.git;main
-          src-git nas https://github.com/linkease/nas-packages.git;master
-          src-git nas_luci https://github.com/linkease/nas-packages-luci.git;main
           EOF
           cat feeds.conf.default >> feeds.tmp
           mv feeds.tmp feeds.conf.default
@@ -178,27 +178,18 @@ jobs:
           ./scripts/feeds update -a
           ./scripts/feeds install -a
           # 包可见性校验：关键包必须都在 feed 里，缺一个就停，
-          # 不出“少插件”的固件。商店本版加回，不再摘 QuickStart 依赖。
+          # 不出“少插件”的固件。OpenAppFilter/RouteLink/Aurora/MaoFan 由
+          # validate-config.sh 克隆注入，不在此校验。
           ./scripts/feeds list -n > /tmp/feeds-list.txt
           head -50 /tmp/feeds-list.txt
-          for d in package/feeds/nas/quickstart \
-                   package/feeds/nas_luci/luci-app-quickstart \
-                   package/feeds/istore/luci-app-store \
-                   package/feeds/passwall/luci-app-passwall \
+          for d in package/feeds/passwall/luci-app-passwall \
                    package/feeds/helloworld/luci-app-ssr-plus \
                    package/feeds/lienol/luci-app-ramfree \
                    package/feeds/openclash/luci-app-openclash; do
             [ -d "$d" ] || { echo "::error::feed 里没有 $d"; exit 1; }
             echo "OK  $d"
           done
-          # AdGuardHome 在多个 feed 都有（lienol 在上游 luci 之前，
-          # feeds install -a 以先到者为准），按包名查任意 feed 目录
-          for pkg in luci-app-adguardhome adguardhome; do
-            ls -d package/feeds/*/"$pkg" >/dev/null 2>&1 || {
-              echo "::error::feed 里没有 $pkg"; exit 1; }
-            echo "OK  $pkg ($(ls -d package/feeds/*/$pkg | head -1))"
-          done
-          echo "feed 校验通过：QuickStart / 商店 / PassWall / SSR Plus+ / OpenClash / AdGuardHome 齐全"
+          echo "feed 校验通过：PassWall / SSR Plus+ / OpenClash 齐全"
 
       - name: Compose config and defconfig
         env:
@@ -251,7 +242,7 @@ jobs:
           mkdir -p firmware
           cp openwrt/bin/targets/taurus/generic/*"${{ matrix.profile }}"*.itb firmware/
           cp openwrt/bin/targets/taurus/generic/*.manifest firmware/ 2>/dev/null || true
-          cp openwrt/.config firmware/build.config
+          cp openwrt/.config "firmware/build-${{ matrix.key }}.config"
           cd firmware
           sha256sum ./* > sha256sums.txt
           ls -lh
@@ -260,7 +251,7 @@ jobs:
             echo "机型: ${{ matrix.name }} (${{ matrix.profile }})"
             echo "board_name: ${{ matrix.board }}"
             echo "上游: crysister/rtl9617c-immortalwrt @ ${UPSTREAM_COMMIT}"
-            echo "内置: QuickStart + iStore 商店 + OpenClash + AdGuardHome + RouteLink + MaoFan(默认主题)"
+            echo "内置: OpenClash + OpenAppFilter + RouteLink + Argon深色默认主题(Aurora/MaoFan可切换)"
           } > BUILD-INFO.txt
 
       - name: Upload firmware artifact
@@ -297,6 +288,24 @@ jobs:
           pattern: firmware-*
           merge-multiple: false
 
+      # 四台同名文件（sha256sums.txt / BUILD-INFO.txt）直接发 Release 会互相覆盖，
+      # 只剩一台。先按机型合并成一份再发布（2026-12-28 四台版实测踩坑）。
+      - name: Merge per-device info files
+        run: |
+          set -euo pipefail
+          mkdir -p release-merged
+          : > release-merged/sha256sums.txt
+          : > release-merged/BUILD-INFO.txt
+          for d in release-files/*/; do
+            name=$(basename "$d")
+            { echo "### $name"; cat "$d/sha256sums.txt"; echo; } >> release-merged/sha256sums.txt
+            { cat "$d/BUILD-INFO.txt"; echo; } >> release-merged/BUILD-INFO.txt
+          done
+          echo "--- merged sha256sums.txt ---"
+          cat release-merged/sha256sums.txt
+          echo "--- merged BUILD-INFO.txt ---"
+          cat release-merged/BUILD-INFO.txt
+
       - name: Compose release notes
         run: |
           set -euo pipefail
@@ -309,7 +318,7 @@ jobs:
             echo
             echo "## 产物校验"
             echo
-            find release-files -name sha256sums.txt -exec sh -c 'echo "### $1"; cat "$1"; echo' _ {} \;
+            cat release-merged/sha256sums.txt
             echo "刷机前核对 board_name 与 profile，sysupgrade -T 通过再刷，不要用 -F。"
           } > release-notes.md
           cat release-notes.md
@@ -322,7 +331,7 @@ jobs:
           body_path: release-notes.md
           files: |
             release-files/**/*.itb
-            release-files/**/sha256sums.txt
-            release-files/**/BUILD-INFO.txt
-            release-files/**/build.config
+            release-merged/sha256sums.txt
+            release-merged/BUILD-INFO.txt
+            release-files/**/build-*.config
             release-files/**/*.manifest
