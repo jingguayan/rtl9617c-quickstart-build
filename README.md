@@ -11,23 +11,36 @@ ttyd、frpc、ZeroTier 核心、curl、iperf3。
 
 > **硬规矩（用户 2026-12-28 定）：每次新编译，README 与 Releases 更新说明必须同步更新。**
 > 功能清单、最新产物与校验值以本文件为准；Release 说明取 CHANGELOG.md。
-> 最近更新：2026-12-28，提交 `95d1580` 编译成功。
+> 最近更新：2026-12-28，提交 `77fd511` 编译成功（run 52306308070，四台一起编并自动发 Release）。
 
-## 最新产物（2026-12-28）
+## 最新产物（2026-12-28，四台）
 
-| 机型 | artifact | 大小 | SHA-256（zip） |
+Release：`build-2026-12-28-77fd511`
+https://github.com/jingguayan/rtl9617c-quickstart-build/releases/tag/build-2026-12-28-77fd511
+
+运行页：https://github.com/jingguayan/rtl9617c-quickstart-build/actions/runs/52306308070
+
+| 机型 | sysupgrade 附件 | sysupgrade 大小 | recovery 大小 |
 |---|---|---|---|
-| 天邑 TYFCA1 | `firmware-tyfca1-d69e362` | 114,507,189 字节 | `f1604097a4cc44d847ef5639af1518040b7748e47cb75f22d9f169c2ab0f1219` |
-| 友华 PT1500-H10 | `firmware-pt1500-h10-d69e362` | 106,534,516 字节 | `892e3eaa3962bfe7466417ad1f84701e827053ef292ca376ac2c5d44ffe81377` |
+| 天邑 TYFCA1 2.5G | `immortalwrt-taurus-generic-tianyi_tyfca1_2p5g-squashfs-sysupgrade.itb` | 49.5 MB | 60.1 MB |
+| 友华 PT1500-H10 2.5G | `immortalwrt-taurus-generic-youhua_pt1500_h10_2p5g-squashfs-sysupgrade.itb` | 46 MB | 55.9 MB |
+| 天邑 TYFZA1 4GE FPGA | `immortalwrt-taurus-generic-tianyi_tyfza1_4ge-squashfs-sysupgrade.itb` | 49.5 MB | 60.4 MB |
+| 天邑 TYFZA1 4GE ASIC | `immortalwrt-taurus-generic-tianyi_tyfza1_4ge_asic-squashfs-sysupgrade.itb` | 49.5 MB | 60.4 MB |
 
-运行页：https://github.com/jingguayan/rtl9617c-quickstart-build/actions/runs/52227914877
+每台另有对应 `.manifest`；Release 还附 `BUILD-INFO.txt`、`build.config`、
+`sha256sums.txt`。注意：本次 `sha256sums.txt` 只含 TYFCA1 一台的校验
+（其 sysupgrade SHA-256 为
+`921cf5b5c02dfa63ee3b6f5caf5ba9051c9aaa8790a3f4f2ca2bd88b30f641cc`），
+`BUILD-INFO.txt` 只写 TYFZA1-4GE-FPGA 一台，均为已知问题，下次改
+workflow 时合并四台再发。其余机型刷前务必 `sysupgrade -T` 验包。
 
-本版新增：RouteLink 插件（routelinkd + luci-app-routelink + 中文包，
-含 kmod-sched-core/kmod-ifb/kmod-sched-flower 等依赖）与 MaoFan 主题
-四件套（luci-theme-maofan / luci-app-maofan / maofan-data / maofan-stun），
-MaoFan 为默认主题，刷完开机即生效。
+本版新增：天邑 TYFZA1 4口千兆版适配，FPGA 与 ASIC 两个变体一起编译。
+刷 TYFZA1 前必须先确认本机是 FPGA 还是 ASIC，只刷对应变体，刷错变砖。
 
-上一版：瘦身版 run #13（提交 `3d87da9`，2026-12-28 凌晨成功，
+上一版：提交 `95d1580`（run 52227914877，2026-12-28 14:25 成功，
+`firmware-tyfca1-d69e362` / `firmware-pt1500-h10-d69e362`），
+新增 RouteLink 插件与 MaoFan 默认主题，仅 TYFCA1 与 PT1500-H10 两台。
+再上一版：瘦身版 run #13（提交 `3d87da9`，2026-12-28 凌晨成功，
 `firmware-tyfca1-81d6efd` / `firmware-pt1500-h10-81d6efd`），无 RouteLink/MaoFan。
 
 ## 机型
