@@ -11,6 +11,10 @@
   深浅色/导航布局可调）；MaoFan 保留作兜底。三套在 LuCI「系统 → 系统 →
   语言和界面」里切换，不用重刷就能对比。旧独立插件 luci-app-argon-config
   与 Argon 3.x 内置设置冲突，构建时直接删除，不进固件。
+- 自写可视化「垃圾清理」插件（LuCI「系统 → 垃圾清理」）：存储/内存//tmp
+  占用卡片 + 按类勾选清理日志、LuCI 缓存、软件包缓存、OpenClash 日志与
+  缓存、崩溃转储、旧备份残留、RouteLink 统计、内存缓存，只删白名单路径，
+  清完显示释放量。
 
 **移除**
 - QuickStart 首页、iStore 商店及全部 iStore 相关件（linkease 的

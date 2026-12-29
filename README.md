@@ -75,6 +75,12 @@ workflow 时合并四台再发。其余机型刷前务必 `sysupgrade -T` 验包
   另带 **Aurora**（现代 UI、无刷新切页、深浅色与导航布局可调，配置在
   「系统 → Aurora」）与 **MaoFan** 作兜底。在 LuCI「系统 → 系统 →
   语言和界面」里切换，刷完不用重刷就能对比。
+- **垃圾清理**：自写可视化插件，LuCI「系统 → 垃圾清理」。顶部卡片看
+  /overlay 存储、内存、/tmp 占用条；下面按类列大小勾选清理：系统与插件
+  日志、LuCI 界面缓存、软件包缓存、OpenClash 日志与缓存、崩溃转储、
+  旧备份残留、RouteLink 统计数据、内存缓存。只删白名单路径，不动配置、
+  固件和已装插件；清完显示释放了多少。另有 Lienol 的「释放内存」
+  （luci-app-ramfree）一键 drop_caches。
 - **ZeroTier**：只内置核心（无 LuCI 页面，luci-app-zerotier 与核心同带
   init.d 脚本冲突），命令行配置。
 - 在线软件源：snapshots 索引滚动失效是已知问题，装包优先靠编进固件。
