@@ -1,9 +1,10 @@
-# RTL9617C 光猫自编译固件（瘦身版 + RouteLink + MaoFan + OpenAppFilter）
+# RTL9617C 光猫自编译固件（瘦身版 + RouteLink + Argon/Aurora + OpenAppFilter）
 
 给四台 RTL9617C 光猫云编译 ImmortalWrt 固件，内置 **OpenClash +
 OpenAppFilter 应用过滤（禁 App/游戏）+ RouteLink
-路由器插件 + MaoFan 主题（默认主题）**，另有 Lienol feed 轻量应用、
-DDNS、UPnP、WOL、ttyd、ZeroTier 核心、curl、iperf3。
+路由器插件 + Argon 深色默认主题（另带 Aurora、MaoFan 可切换）**，
+另有 Lienol feed 轻量应用、DDNS、UPnP、WOL、ttyd、ZeroTier 核心、
+curl、iperf3。
 
 2026-12-30 起移除 QuickStart 首页、iStore 商店及全部 iStore 相关件、
 frpc 内网穿透、AdGuardHome、OpenVPN 客户端。
@@ -14,7 +15,7 @@ frpc 内网穿透、AdGuardHome、OpenVPN 客户端。
 
 > **硬规矩（用户 2026-12-28 定）：每次新编译，README 与 Releases 更新说明必须同步更新。**
 > 功能清单、最新产物与校验值以本文件为准；Release 说明取 CHANGELOG.md。
-> 最近更新：2026-12-30 配置已改（加 OpenAppFilter、移除 QuickStart/iStore/frpc），待新一轮编译；上一版产物见下。
+> 最近更新：2026-12-30 配置已改（加 OpenAppFilter、Argon 深色默认 + Aurora 主题，移除 QuickStart/iStore/frpc/AdGuardHome/OpenVPN），待新一轮编译；上一版产物见下。
 
 ## 最新产物（2026-12-28，四台）
 
@@ -68,8 +69,12 @@ workflow 时合并四台再发。其余机型刷前务必 `sysupgrade -T` 验包
   统计不到（会提示偏少），软件加速无影响。数据存 `/etc/routelink`，上限
   32MB，升级保留。**不要**用 App 一键安装或官方 apk 源在线装：本固件
   snapshots 在线源索引已被滚动清掉、依赖 kmod 无处下载，必须编进固件。
-- **MaoFan 主题**：默认主题（`luci.main.mediaurlbase=/luci-static/maofan`，
-  由 uci-defaults 开机脚本设置）。想换回 Argon 在 LuCI 主题设置里切。
+- **主题（三套可切换）**：默认 **Argon 3.x 深色**（毛玻璃、青蓝强调色，
+  由 uci-defaults 开机脚本设置 `mediaurlbase=/luci-static/argon` 与
+  `argon mode=dark`；设置页在「系统 → Argon 主题设置」，可换登录背景）。
+  另带 **Aurora**（现代 UI、无刷新切页、深浅色与导航布局可调，配置在
+  「系统 → Aurora」）与 **MaoFan** 作兜底。在 LuCI「系统 → 系统 →
+  语言和界面」里切换，刷完不用重刷就能对比。
 - **ZeroTier**：只内置核心（无 LuCI 页面，luci-app-zerotier 与核心同带
   init.d 脚本冲突），命令行配置。
 - 在线软件源：snapshots 索引滚动失效是已知问题，装包优先靠编进固件。
@@ -86,7 +91,12 @@ workflow 时合并四台再发。其余机型刷前务必 `sysupgrade -T` 验包
 - RouteLink：`tsix2019/RouteLink` 的 `openwrt/routelinkd` 与
   `openwrt/luci-app-routelink` 源码包。
 - MaoFan：`huladabang/luci-theme-maofan` 的 `packages/` 四件套源码。
-- RouteLink/MaoFan/OpenAppFilter 不在任何已加 feed 里，workflow 文件又无写权限，
+- Argon：`jerrykuku/luci-theme-argon` 3.x 源码覆盖 feed 副本（feed 版本
+  可能停在 2.x；同名包只能有一个来源）。旧独立插件 luci-app-argon-config
+  与 3.x 内置设置冲突，校验脚本禁选。
+- Aurora：`eamonxg/luci-theme-aurora` + `eamonxg/luci-app-aurora-config`
+  源码（前端资源已预构建，Makefile 只依赖 luci-base，无需 Node 工具链）。
+- RouteLink/Aurora/MaoFan/OpenAppFilter 不在任何已加 feed 里，workflow 文件又无写权限，
   故由 `scripts/validate-config.sh` 在 defconfig 后、编译前克隆源码包
   注入 `package/` 并追加选中项、再跑一次 defconfig；校验卡关缺一即停，
   不出残缺固件。
@@ -135,5 +145,5 @@ immortalwrt-taurus-generic-tianyi_tyfza1_4ge_asic-initramfs-recovery.itb
 - 两台共用包：`configs/common.config`；机型专属：`configs/<profile>.config`。
 - 加包：先确认 feed 里有，再加 `CONFIG_PACKAGE_<包名>=y`，并在
   `scripts/validate-config.sh` 加 `check_y` 卡关，防 defconfig 静默丢弃。
-- 不在 feed 里的源码包：照 RouteLink/MaoFan 的注入方式写进校验脚本。
+- 不在 feed 里的源码包：照 RouteLink/Aurora/MaoFan 的注入方式写进校验脚本。
 - **硬规矩：每次新编译，README 功能清单/产物表与 CHANGELOG（Release 说明）必须同步更新，先写说明再推送配置。**

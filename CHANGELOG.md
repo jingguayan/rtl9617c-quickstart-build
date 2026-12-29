@@ -1,4 +1,4 @@
-### 2026-12-30 新增 OpenAppFilter，移除 QuickStart/iStore/frpc
+### 2026-12-30 新增 OpenAppFilter + Argon/Aurora 主题，移除 QuickStart/iStore/frpc
 
 **新增**
 - OpenAppFilter 应用过滤（destan19/OpenAppFilter）：luci-app-oaf +
@@ -6,6 +6,11 @@
   腾讯视频等上百款），入口在 LuCI「服务 → 应用过滤」。
   kmod-oaf 为内核模块，随固件编译，在线装不了。
   注意：OAF 做 DPI 识别，与硬件流量分载可能冲突，开过滤后千兆可能跑不满。
+- 主题升级：**Argon 3.x 深色设为默认**（毛玻璃、青蓝强调色，设置页内置，
+  可换登录背景），另编入 **Aurora** 主题 + 配置插件（现代 UI、无刷新切页、
+  深浅色/导航布局可调）；MaoFan 保留作兜底。三套在 LuCI「系统 → 系统 →
+  语言和界面」里切换，不用重刷就能对比。旧独立插件 luci-app-argon-config
+  与 Argon 3.x 内置设置冲突，不再编入。
 
 **移除**
 - QuickStart 首页、iStore 商店及全部 iStore 相关件（linkease 的
