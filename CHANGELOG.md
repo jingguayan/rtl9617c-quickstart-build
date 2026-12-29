@@ -10,7 +10,7 @@
   可换登录背景），另编入 **Aurora** 主题 + 配置插件（现代 UI、无刷新切页、
   深浅色/导航布局可调）；MaoFan 保留作兜底。三套在 LuCI「系统 → 系统 →
   语言和界面」里切换，不用重刷就能对比。旧独立插件 luci-app-argon-config
-  与 Argon 3.x 内置设置冲突，不再编入。
+  与 Argon 3.x 内置设置冲突，构建时直接删除，不进固件。
 
 **移除**
 - QuickStart 首页、iStore 商店及全部 iStore 相关件（linkease 的

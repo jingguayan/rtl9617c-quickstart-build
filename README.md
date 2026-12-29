@@ -93,7 +93,7 @@ workflow 时合并四台再发。其余机型刷前务必 `sysupgrade -T` 验包
 - MaoFan：`huladabang/luci-theme-maofan` 的 `packages/` 四件套源码。
 - Argon：`jerrykuku/luci-theme-argon` 3.x 源码覆盖 feed 副本（feed 版本
   可能停在 2.x；同名包只能有一个来源）。旧独立插件 luci-app-argon-config
-  与 3.x 内置设置冲突，校验脚本禁选。
+  与 3.x 内置设置冲突，构建时由校验脚本直接删除 feed 源码，不进固件。
 - Aurora：`eamonxg/luci-theme-aurora` + `eamonxg/luci-app-aurora-config`
   源码（前端资源已预构建，Makefile 只依赖 luci-base，无需 Node 工具链）。
 - RouteLink/Aurora/MaoFan/OpenAppFilter 不在任何已加 feed 里，workflow 文件又无写权限，
