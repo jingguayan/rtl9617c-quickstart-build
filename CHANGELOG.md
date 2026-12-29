@@ -1,3 +1,24 @@
+### 2026-12-30 新增 OpenAppFilter，移除 QuickStart/iStore/frpc
+
+**新增**
+- OpenAppFilter 应用过滤（destan19/OpenAppFilter）：luci-app-oaf +
+  appfilter + kmod-oaf，可按设备/时间段禁 App 与游戏（抖音、王者荣耀、
+  腾讯视频等上百款），入口在 LuCI「服务 → 应用过滤」。
+  kmod-oaf 为内核模块，随固件编译，在线装不了。
+  注意：OAF 做 DPI 识别，与硬件流量分载可能冲突，开过滤后千兆可能跑不满。
+
+**移除**
+- QuickStart 首页、iStore 商店及全部 iStore 相关件（linkease 的
+  istore/nas/nas_luci 三个 feed 一并去掉），以及 QuickStart 带入的
+  磁盘工具链（smartmontools/mdadm/parted/e2fsprogs/lsblk 等）。
+- frpc 内网穿透（luci-app-frpc）。
+
+**注意**
+- 保留 block-mount（挂 USB 存储）、bash/ip-full（OpenClash 依赖）。
+- RouteLink 不要在线安装，已编入固件；AdGuardHome 启用前改 dnsmasq
+  DNS 端口；OpenClash 核心首次联网下载。
+- TYFZA1 刷前确认 FPGA/ASIC，只刷对应变体；光口 10G PON 不认老 GPON。
+
 ### 2026-12-28 新增 TYFZA1 4口千兆版适配
 
 **新增**

@@ -1,9 +1,12 @@
-# RTL9617C 光猫自编译固件（瘦身版 + RouteLink + MaoFan 主题）
+# RTL9617C 光猫自编译固件（瘦身版 + RouteLink + MaoFan + OpenAppFilter）
 
-给四台 RTL9617C 光猫云编译 ImmortalWrt 固件，内置 **QuickStart 首页 +
-iStore 商店 + OpenClash + AdGuardHome 广告过滤 + RouteLink 路由器插件 +
-MaoFan 主题（默认主题）**，另有 Lienol feed 轻量应用、DDNS、UPnP、WOL、
-ttyd、frpc、ZeroTier 核心、curl、iperf3。
+给四台 RTL9617C 光猫云编译 ImmortalWrt 固件，内置 **OpenClash +
+AdGuardHome 广告过滤 + OpenAppFilter 应用过滤（禁 App/游戏）+ RouteLink
+路由器插件 + MaoFan 主题（默认主题）**，另有 Lienol feed 轻量应用、
+DDNS、UPnP、WOL、ttyd、ZeroTier 核心、curl、iperf3。
+
+2026-12-30 起移除 QuickStart 首页、iStore 商店及全部 iStore 相关件、
+frpc 内网穿透。
 
 **不内置**：PassWall、SSR Plus+（2026-12-27 瘦身移除；全功能版两次
 编译分别挂在 shadowsocks-rust 离线缺依赖、luci-app-zerotier 脚本冲突，
@@ -11,7 +14,7 @@ ttyd、frpc、ZeroTier 核心、curl、iperf3。
 
 > **硬规矩（用户 2026-12-28 定）：每次新编译，README 与 Releases 更新说明必须同步更新。**
 > 功能清单、最新产物与校验值以本文件为准；Release 说明取 CHANGELOG.md。
-> 最近更新：2026-12-28，提交 `77fd511` 编译成功（run 52306308070，四台一起编并自动发 Release）。
+> 最近更新：2026-12-30 配置已改（加 OpenAppFilter、移除 QuickStart/iStore/frpc），待新一轮编译；上一版产物见下。
 
 ## 最新产物（2026-12-28，四台）
 
@@ -56,8 +59,9 @@ workflow 时合并四台再发。其余机型刷前务必 `sysupgrade -T` 验包
 
 ## 内置功能与注意
 
-- **QuickStart**：首页在 `http://<后台地址>:8080`。上游
-  `luci-app-quickstart` 硬依赖 iStore 商店，所以商店一并内置。
+- **OpenAppFilter**：LuCI「服务 → 应用过滤」，按设备/时间段禁 App 与
+  游戏。kmod-oaf 内核模块随固件编译，在线装不了。DPI 识别与硬件流量
+  分载可能冲突，开过滤后千兆可能跑不满，测速掉速先关它排查。
 - **OpenClash**：mihomo 核心不在固件里，首次在 LuCI 里联网下载（aarch64）。
 - **AdGuardHome**：与 dnsmasq 都想占 53 端口。启用前先把 dnsmasq 的 DNS
   端口改到非 53（如 5353）或关掉 dnsmasq 的 DNS 功能，再让 AdGuardHome
@@ -78,8 +82,7 @@ workflow 时合并四台再发。其余机型刷前务必 `sysupgrade -T` 验包
 - 源码：`crysister/rtl9617c-immortalwrt` master（ImmortalWrt，target
   `taurus/generic`，内核 6.18）。crysister 是源码底子，其 Releases
   没有 TYFCA1 现成固件，不要按发布页刷。
-- QuickStart：`linkease/nas-packages` + `linkease/nas-packages-luci`；
-  商店：`linkease/istore`。
+- OpenAppFilter：`destan19/OpenAppFilter`（luci-app-oaf/appfilter/kmod-oaf）。
 - OpenClash：`vernesong/OpenClash` master feed。
 - Lienol 轻量应用：`Lienol/openwrt-package` main（只选轻量件，跳过
   syncthing、kodexplorer、softethervpn 等大件）。
@@ -87,7 +90,7 @@ workflow 时合并四台再发。其余机型刷前务必 `sysupgrade -T` 验包
 - RouteLink：`tsix2019/RouteLink` 的 `openwrt/routelinkd` 与
   `openwrt/luci-app-routelink` 源码包。
 - MaoFan：`huladabang/luci-theme-maofan` 的 `packages/` 四件套源码。
-- RouteLink/MaoFan 不在任何已加 feed 里，workflow 文件又无写权限，
+- RouteLink/MaoFan/OpenAppFilter 不在任何已加 feed 里，workflow 文件又无写权限，
   故由 `scripts/validate-config.sh` 在 defconfig 后、编译前克隆源码包
   注入 `package/` 并追加选中项、再跑一次 defconfig；校验卡关缺一即停，
   不出残缺固件。
