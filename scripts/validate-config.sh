@@ -62,7 +62,36 @@ if [ ! -d package/routelinkd ] || [ ! -d package/OpenAppFilter ] || [ ! -d packa
   fi
   rm -rf package/luci-app-argon-config
   echo "旧 luci-app-argon-config 已直接删除（不进固件）"
+  # OpenAppFilter：feed 里有同名旧版 appfilter/luci-app-oaf/oaf（2026-12-30
+  # 实测 408c870 版被旧版顶掉：驱动 5.3.3、配置 /etc/config/appfilter、
+  # 默认 enable=0，用户报告 OAF 用不了）。同名包只能有一个来源，先把 feed
+  # 旧包的链接和源码目录全部删掉，再注入上游新版，并卡关版本与残留。
+  for pkg in appfilter luci-app-oaf oaf; do
+    for link in package/feeds/*/"$pkg"; do
+      [ -e "$link" ] || [ -L "$link" ] || continue
+      target="$(readlink -f "$link" 2>/dev/null || true)"
+      rm -f "$link"
+      if [ -n "$target" ] && [ -d "$target" ]; then
+        rm -rf "$target"
+      fi
+      echo "已删除 feed 旧版 OAF 包: $link"
+    done
+  done
   git clone --depth=1 https://github.com/destan19/OpenAppFilter.git package/OpenAppFilter
+  rm -rf package/OpenAppFilter/.git
+  if ! grep -q '^PKG_VERSION:=7\.' package/OpenAppFilter/open-app-filter/Makefile; then
+    echo "::error::OpenAppFilter 注入后不是 7.x，停止编译"
+    grep '^PKG_VERSION' package/OpenAppFilter/open-app-filter/Makefile || true
+    exit 1
+  fi
+  for pkg in appfilter luci-app-oaf oaf; do
+    if ls -d package/feeds/*/"$pkg" >/dev/null 2>&1; then
+      echo "::error::feed 里仍有旧版 OAF 包 $pkg，停止编译防顶包"
+      ls -ld package/feeds/*/"$pkg"
+      exit 1
+    fi
+  done
+  echo "OpenAppFilter 已注入新版: $(grep '^PKG_VERSION' package/OpenAppFilter/open-app-filter/Makefile)，feed 旧包已清"
   for pkg in routelinkd luci-app-routelink luci-i18n-routelink-zh-cn \
              luci-theme-argon luci-i18n-argon-config-zh-cn \
              luci-theme-aurora luci-app-aurora-config luci-i18n-aurora-config-zh-cn \

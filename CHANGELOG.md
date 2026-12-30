@@ -1,3 +1,15 @@
+### 2026-12-30 修复 OpenAppFilter 被 feed 旧版顶包
+
+**修复**
+- 上一版（408c870）编译时 feed 里的同名旧版 appfilter/luci-app-oaf/oaf
+  顶掉了注入的上游新版，实际装入的是旧版（驱动 5.3.3、默认关闭），
+  OAF 无法使用。本版构建时先删除 feed 旧包源码再注入新版 7.0.3，
+  并加版本与残留卡关，装错版本直接停编。
+- 新版特征库可在线更新（应用过滤页面内更新，api.openappfilter.com）；
+  旧版残留配置 /etc/config/appfilter 不影响新版（新版用 /etc/config/fwx）。
+- 注意：OAF 做 DPI 识别，与硬件流量分载冲突，开过滤时需关硬件分载，
+  千兆可能跑不满。
+
 ### 2026-12-30 新增 OpenAppFilter + Argon/Aurora 主题，移除 QuickStart/iStore/frpc
 
 **新增**
