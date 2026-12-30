@@ -15,27 +15,27 @@ frpc 内网穿透、AdGuardHome、OpenVPN 客户端。
 
 > **硬规矩（用户 2026-12-28 定）：每次新编译，README 与 Releases 更新说明必须同步更新。**
 > 功能清单、最新产物与校验值以本文件为准；Release 说明取 CHANGELOG.md。
-> 最近更新：2026-12-30 修复 OpenAppFilter 被 feed 旧版顶包（新版 7.0.3 强制注入），重编中；上一版产物见下。
+> 最近更新：2026-12-30 修复 OpenAppFilter 被 feed 旧版顶包（新版 7.0.3 强制注入），四台已重编发布（33875af）；最新产物见下。
 
-## 最新产物（2026-12-30，四台）
+## 最新产物（2026-12-30，四台，OAF 修复版）
 
-Release：`build-2026-12-30-408c870`
-https://github.com/jingguayan/rtl9617c-quickstart-build/releases/tag/build-2026-12-30-408c870
+Release：`build-2026-12-30-33875af`
+https://github.com/jingguayan/rtl9617c-quickstart-build/releases/tag/build-2026-12-30-33875af
 
-运行页：https://github.com/jingguayan/rtl9617c-quickstart-build/actions/runs/52628110397
+运行页：https://github.com/jingguayan/rtl9617c-quickstart-build/actions/runs/52742359282
 
-本版：新增 OpenAppFilter、Argon 深色默认主题 + Aurora 主题、自写可视化垃圾清理插件；移除 QuickStart/iStore/frpc/AdGuardHome/OpenVPN。保留设置升级（sysupgrade 不加 `-n`）。
+本版：修复 OpenAppFilter 被 feed 旧版 appfilter/luci-app-oaf/oaf 顶包——构建时删除 feed 旧包源码、强制注入 OpenAppFilter 7.0.3 并加版本/残留卡关；新版配置 `/etc/config/fwx`，特征库在「服务 → 应用过滤」页面在线更新，开过滤需关硬件流量分载。其余同上一版（Argon 深色默认 + Aurora/MaoFan、垃圾清理；无 QuickStart/iStore/frpc/AdGuardHome/OpenVPN）。保留设置升级（sysupgrade 不加 `-n`）。
 
 | 机型 | sysupgrade 附件 | sysupgrade SHA-256 |
 |---|---|---|
-| 天邑 TYFCA1 2.5G | `immortalwrt-taurus-generic-tianyi_tyfca1_2p5g-squashfs-sysupgrade.itb` | `86071f8e81ff699926559936e15255c3f8bfe3ae2fb5c9ee35d1645a1d0d3146` |
-| 友华 PT1500-H10 2.5G | `immortalwrt-taurus-generic-youhua_pt1500_h10_2p5g-squashfs-sysupgrade.itb` | `7d920af0dfea2f1a40f5c0b0cfe1857d4224ea6577f344ba178aa90f4fac5b84` |
-| 天邑 TYFZA1 4GE FPGA | `immortalwrt-taurus-generic-tianyi_tyfza1_4ge-squashfs-sysupgrade.itb` | `75654cc5d524189c0c5c6ec51b0520e68d0f5e964bf851dfb22a4bd8f3c5e04b` |
-| 天邑 TYFZA1 4GE ASIC | `immortalwrt-taurus-generic-tianyi_tyfza1_4ge_asic-squashfs-sysupgrade.itb` | `4845e45a76f4ddf527b292402c3014e9e0cafecd149ac91d7b0f3d9807fff5d5` |
+| 天邑 TYFCA1 2.5G | `immortalwrt-taurus-generic-tianyi_tyfca1_2p5g-squashfs-sysupgrade.itb` | `d7424338421e19bdf564650ee02e91492ff2be68a1bece8b46514e1704f34f38` |
+| 友华 PT1500-H10 2.5G | `immortalwrt-taurus-generic-youhua_pt1500_h10_2p5g-squashfs-sysupgrade.itb` | `82987895e65dc82ec89d04a3df4b251b5d39aedba4f6ce94bf73f9655dcbbf63` |
+| 天邑 TYFZA1 4GE FPGA | `immortalwrt-taurus-generic-tianyi_tyfza1_4ge-squashfs-sysupgrade.itb` | `4c9a530f29439514bbb3d5087a234bbfbd5c7f0aceb84b1368eec53b0138c1bd` |
+| 天邑 TYFZA1 4GE ASIC | `immortalwrt-taurus-generic-tianyi_tyfza1_4ge_asic-squashfs-sysupgrade.itb` | `07dc773c83365fc237d6831c7c420aecacf43b08bd7c9acde027e2a98875dcdb` |
 
 每台另有对应 recovery `.itb` 与 `.manifest`；Release 还附合并后的四台 `sha256sums.txt`、`BUILD-INFO.txt` 与各机型 `build-<机型>.config`。刷 TYFZA1 前先 `cat /tmp/sysinfo/board_name` 确认 FPGA/ASIC，只刷对应变体；刷前核 SHA-256 并 `sysupgrade -T` 通过（exit=0）再刷，不要用 `-F`。
 
-上一版：`build-2026-12-28-77fd511`（四台，QuickStart + iStore 商店 + AdGuardHome + MaoFan 默认主题）。
+上一版：`build-2026-12-30-408c870`（四台，新增 OpenAppFilter/Argon/Aurora/垃圾清理；OAF 实际被 feed 旧版顶包、不可用，已被本版取代）。
 再上一版：提交 `95d1580`（RouteLink + MaoFan 默认主题，仅 TYFCA1 与 PT1500-H10 两台）。
 
 ## 机型
